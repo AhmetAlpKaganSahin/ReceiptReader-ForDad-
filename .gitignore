@@ -1,0 +1,17 @@
+# PyCharm IDE files
+.idea/
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+
+# Build artifacts from tools like PyInstaller
+build/
+dist/
+*.spec
+
+# General OS files
+.DS_Store
