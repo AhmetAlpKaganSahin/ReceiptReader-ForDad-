@@ -1,0 +1,31 @@
+# --- Python Standartları ---
+__pycache__/
+*.py[cod]
+*$py.class
+
+# --- Sanal Ortam (KESİNLİKLE GİTMEMELİ) ---
+# Senin yapında 'venv' klasörü var, onu engelliyoruz
+venv/
+env/
+.venv/
+
+# --- Çevresel Değişkenler (GÜVENLİK İÇİN KRİTİK) ---
+# API Key'lerinin olduğu dosyayı asla yükleme!
+.env
+.env.local
+
+# --- Kullanıcı Dosyaları / Medya ---
+# Yüklenen fiş fotoğrafları repoda yer kaplamasın
+static/uploads/*
+# Ancak klasör yapısı bozulmasın diye .gitkeep dosyasını hariç tutuyoruz
+!static/uploads/.gitkeep
+
+# --- IDE ve İşletim Sistemi ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- Loglar ve Raporlar ---
+*.log
+*.xlsx

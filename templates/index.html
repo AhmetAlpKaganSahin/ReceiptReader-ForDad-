@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Fiş Okuma - Muhasebe Asistanı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-border {
+            animation: pulseBorder 2s infinite;
+        }
+        @keyframes pulseBorder {
+            0%, 100% { border-color: rgb(59, 130, 246); }
+            50% { border-color: rgb(147, 197, 253); }
+        }
+        .loading-spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-blue-500 text-white p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">AI Fiş Okuma</h1>
+                        <p class="text-sm text-gray-500">Muhasebe Asistanınız</p>
+                    </div>
+                </div>
+                <button onclick="downloadExcel()" class="hidden md:flex items-center space-x-2 bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg transition duration-200 shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>Excel İndir</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        
+        <!-- Upload Section -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8 fade-in">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Fiş Yükle</h2>
+                <p class="text-gray-500">Kamera ile çek veya galeri/dosyadan seç</p>
+            </div>
+            
+            <!-- Upload Area -->
+            <div id="uploadArea" class="border-4 border-dashed border-blue-300 pulse-border rounded-xl p-8 text-center cursor-pointer hover:bg-blue-50 transition duration-200" onclick="document.getElementById('fileInput').click()">
+                <div class="flex flex-col items-center space-y-4">
+                    <div class="bg-blue-100 p-6 rounded-full">
+                        <svg class="w-16 h-16 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-semibold text-gray-700">Fişi Yükle</p>
+                        <p class="text-sm text-gray-500 mt-2">JPG, PNG, WEBP formatları desteklenir</p>
+                    </div>
+                </div>
+            </div>
+            
+            <input type="file" id="fileInput" accept="image/*" capture="environment" class="hidden" onchange="uploadFile(event)">
+            
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="hidden mt-6 text-center">
+                <div class="flex flex-col items-center space-y-3">
+                    <div class="loading-spinner"></div>
+                    <p class="text-blue-600 font-semibold">AI fişi işliyor...</p>
+                    <p class="text-gray-500 text-sm">Lütfen bekleyin</p>
+                </div>
+            </div>
+            
+            <!-- Success/Error Messages -->
+            <div id="messageArea" class="mt-6"></div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-md p-6 fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Toplam Fiş</p>
+                        <p id="totalReceipts" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-4 rounded-full">
+                        <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-md p-6 fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Toplam Matrah</p>
+                        <p id="totalSubtotal" class="text-3xl font-bold text-gray-800">0 ₺</p>
+                    </div>
+                    <div class="bg-green-100 p-4 rounded-full">
+                        <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-md p-6 fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Toplam Tutar</p>
+                        <p id="totalAmount" class="text-3xl font-bold text-gray-800">0 ₺</p>
+                    </div>
+                    <div class="bg-purple-100 p-4 rounded-full">
+                        <svg class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receipts Table -->
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden fade-in">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-bold text-gray-800">Fiş Listesi</h2>
+                    <button onclick="loadReceipts()" class="text-blue-500 hover:text-blue-700 flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>Yenile</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Mobile View -->
+            <div id="mobileList" class="md:hidden"></div>
+            
+            <!-- Desktop Table View -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Firma</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">VKN</th>
+                            <th class="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Matrah</th>
+                            <th class="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">KDV</th>
+                            <th class="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Toplam</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Tarih</th>
+                            <th class="px-6 py-4 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Görsel</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                <div class="flex flex-col items-center space-y-3">
+                                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                    <p class="text-lg">Henüz fiş yüklenmedi</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Excel Download Button -->
+        <div class="md:hidden mt-6">
+            <button onclick="downloadExcel()" class="w-full flex items-center justify-center space-x-2 bg-green-500 hover:bg-green-600 text-white px-6 py-4 rounded-lg transition duration-200 shadow-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span class="text-lg font-semibold">Excel Raporu İndir</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        // State Management
+        let receipts = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadReceipts();
+        });
+
+        // Upload File
+        async function uploadFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const messageArea = document.getElementById('messageArea');
+            const uploadArea = document.getElementById('uploadArea');
+
+            // Show loading
+            loadingIndicator.classList.remove('hidden');
+            uploadArea.classList.add('opacity-50', 'pointer-events-none');
+            messageArea.innerHTML = '';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showMessage('Fiş başarıyla yüklendi ve işlendi!', 'success');
+                    loadReceipts();
+                } else {
+                    showMessage('Hata: ' + (result.detail || 'Bilinmeyen hata'), 'error');
+                }
+            } catch (error) {
+                showMessage('Bağlantı hatası: ' + error.message, 'error');
+            } finally {
+                loadingIndicator.classList.add('hidden');
+                uploadArea.classList.remove('opacity-50', 'pointer-events-none');
+                event.target.value = '';
+            }
+        }
+
+        // Load Receipts
+        async function loadReceipts() {
+            try {
+                const response = await fetch('/list');
+                const result = await response.json();
+
+                if (result.success) {
+                    receipts = result.data;
+                    updateStats();
+                    renderTable();
+                    renderMobileList();
+                }
+            } catch (error) {
+                console.error('Fiş listesi yüklenirken hata:', error);
+            }
+        }
+
+        // Update Statistics
+        function updateStats() {
+            const totalReceipts = receipts.length;
+            const totalSubtotal = receipts.reduce((sum, r) => sum + (r.subtotal || 0), 0);
+            const totalAmount = receipts.reduce((sum, r) => sum + (r.total || 0), 0);
+
+            document.getElementById('totalReceipts').textContent = totalReceipts;
+            document.getElementById('totalSubtotal').textContent = formatCurrency(totalSubtotal);
+            document.getElementById('totalAmount').textContent = formatCurrency(totalAmount);
+        }
+
+        // Render Desktop Table
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            
+            if (receipts.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                            <div class="flex flex-col items-center space-y-3">
+                                <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <p class="text-lg">Henüz fiş yüklenmedi</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = receipts.map(receipt => `
+                <tr class="hover:bg-gray-50 transition duration-150">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="font-medium text-gray-900">${receipt.company_name || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        ${receipt.tax_number || '-'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold text-gray-900">
+                        ${formatCurrency(receipt.subtotal)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-600">
+                        ${formatCurrency(receipt.vat)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-blue-600">
+                        ${formatCurrency(receipt.total)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        ${receipt.receipt_date || '-'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button onclick="viewImage('${receipt.file_path}')" class="text-blue-500 hover:text-blue-700">
+                            <svg class="w-5 h-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Render Mobile List
+        function renderMobileList() {
+            const mobileList = document.getElementById('mobileList');
+            
+            if (receipts.length === 0) {
+                mobileList.innerHTML = `
+                    <div class="p-8 text-center text-gray-500">
+                        <svg class="w-16 h-16 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p>Henüz fiş yüklenmedi</p>
+                    </div>
+                `;
+                return;
+            }
+
+            mobileList.innerHTML = receipts.map(receipt => `
+                <div class="border-b border-gray-200 p-4 hover:bg-gray-50">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-gray-900">${receipt.company_name || 'Bilinmeyen Firma'}</h3>
+                            <p class="text-sm text-gray-500">VKN: ${receipt.tax_number || '-'}</p>
+                        </div>
+                        <button onclick="viewImage('${receipt.file_path}')" class="text-blue-500">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-sm">
+                        <div>
+                            <p class="text-gray-500">Matrah</p>
+                            <p class="font-semibold">${formatCurrency(receipt.subtotal)}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">KDV</p>
+                            <p class="font-semibold">${formatCurrency(receipt.vat)}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">Toplam</p>
+                            <p class="font-bold text-blue-600">${formatCurrency(receipt.total)}</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">${receipt.receipt_date || '-'}</p>
+                </div>
+            `).join('');
+        }
+
+        // View Image
+        function viewImage(filePath) {
+            window.open('/' + filePath, '_blank');
+        }
+
+        // Download Excel
+        async function downloadExcel() {
+            try {
+                const response = await fetch('/download-excel');
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `fisler_raporu_${new Date().toISOString().split('T')[0]}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                showMessage('Excel raporu indirildi!', 'success');
+            } catch (error) {
+                showMessage('Excel indirme hatası: ' + error.message, 'error');
+            }
+        }
+
+        // Show Message
+        function showMessage(message, type) {
+            const messageArea = document.getElementById('messageArea');
+            const bgColor = type === 'success' ? 'bg-green-100 border-green-500 text-green-700' : 'bg-red-100 border-red-500 text-red-700';
+            
+            messageArea.innerHTML = `
+                <div class="${bgColor} border-l-4 p-4 rounded fade-in">
+                    <p class="font-semibold">${message}</p>
+                </div>
+            `;
+
+            setTimeout(() => {
+                messageArea.innerHTML = '';
+            }, 5000);
+        }
+
+        // Format Currency
+        function formatCurrency(value) {
+            if (value === null || value === undefined) return '-';
+            return new Intl.NumberFormat('tr-TR', {
+                style: 'currency',
+                currency: 'TRY',
+                minimumFractionDigits: 2
+            }).format(value);
+        }
+    </script>
+
+</body>
+</html>
